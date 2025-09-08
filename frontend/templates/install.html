@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安装插件 - HiAgent</title>
+    <link rel="stylesheet" href="/static/css/tailwind.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="bg-secondary border-b border-accent px-4 py-3">
+        <div class="container flex justify-between items-center">
+            <div class="flex items-center gap-6">
+                <a href="/" class="text-xl font-bold bg-gradient bg-clip-text text-transparent">🤖 HiAgent</a>
+                <div class="flex gap-4">
+                    <a href="/" class="text-secondary hover:text-primary">仪表板</a>
+                    <a href="/plugins" class="text-secondary hover:text-primary">插件管理</a>
+                    <a href="/install" class="text-primary">安装插件</a>
+                    <a href="/monitor" class="text-secondary hover:text-primary">系统监控</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div id="install-stats" class="text-sm text-secondary">就绪</div>
+                <button onclick="refreshPage()" class="btn btn-secondary">刷新</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="container py-6">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold">插件安装</h1>
+            <div class="flex gap-3">
+                <button onclick="installAllAvailable()" class="btn bg-gradient">安装全部可用插件</button>
+                <button onclick="showInstallGuide()" class="btn btn-secondary">安装指南</button>
+            </div>
+        </div>
+
+        <!-- Tab切换 -->
+        <div class="border-b border-accent mb-6">
+            <nav class="flex gap-6">
+                <button onclick="switchTab('minio')" id="tab-minio" 
+                        class="tab-button active px-4 py-2 border-b-2 border-accent-blue text-accent-blue">
+                    MinIO插件库
+                </button>
+                <button onclick="switchTab('upload')" id="tab-upload"
+                        class="tab-button px-4 py-2 border-b-2 border-transparent text-secondary hover:text-primary">
+                    本地上传
+                </button>
+                <button onclick="switchTab('progress')" id="tab-progress"
+                        class="tab-button px-4 py-2 border-b-2 border-transparent text-secondary hover:text-primary">
+                    安装进度
+                </button>
+            </nav>
+        </div>
+
+        <!-- Tab内容 -->
+        <div id="tab-content">
+            <!-- MinIO插件库 -->
+            <div id="content-minio" class="tab-content">
+                <div class="card mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold">🗄️ MinIO插件仓库</h3>
+                        <div class="flex gap-2">
+                            <button onclick="selectAllMinIO()" class="btn btn-secondary">全选</button>
+                            <button onclick="batchInstallMinIO()" class="btn btn-primary">批量安装</button>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <input type="text" id="minio-search" placeholder="搜索MinIO插件..." 
+                               class="input w-full" onkeyup="filterMinIOPlugins()">
+                    </div>
+                    
+                    <div id="minio-plugins-list">
+                        <div class="animate-pulse">🔄 加载MinIO插件列表...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 本地上传 -->
+            <div id="content-upload" class="tab-content hidden">
+                <div class="card">
+                    <h3 class="text-lg font-bold mb-4">📁 上传本地插件</h3>
+                    
+                    <div class="border-2 border-dashed border-accent rounded-lg p-8 text-center mb-4" 
+                         ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                        <div class="text-4xl mb-4">📦</div>
+                        <h4 class="text-lg font-bold mb-2">拖放.whl文件到此处</h4>
+                        <p class="text-secondary mb-4">或点击选择文件</p>
+                        <input type="file" id="file-upload" accept=".whl" multiple onchange="handleFileSelect(event)" class="hidden">
+                        <button onclick="document.getElementById('file-upload').click()" class="btn btn-primary">选择文件</button>
+                    </div>
+
+                    <div id="upload-queue" class="space-y-2">
+                        <!-- 上传队列将在这里显示 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 安装进度 -->
+            <div id="content-progress" class="tab-content hidden">
+                <div class="card">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold">⚡ 安装任务进度</h3>
+                        <button onclick="refreshProgress()" class="btn btn-secondary">刷新进度</button>
+                    </div>
+                    
+                    <div id="progress-list">
+                        <div class="text-center py-8 text-secondary">暂无安装任务</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/utils.js"></script>
+    <script src="/static/js/components.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script>
+        let minioPlugins = [];
+        let selectedMinIOPlugins = new Set();
+        let installJobs = new Map();
+        let currentTab = 'minio';
+
+        async function init() {
+            await loadMinIOPlugins();
+            
+            // 检查URL参数中的job ID
+            const urlParams = new URLSearchParams(window.location.search);
+            const jobId = urlParams.get('job');
+            if (jobId) {
+                switchTab('progress');
+                await trackJob(jobId);
+            }
+            
+            // 定期刷新进度
+            setInterval(refreshProgress, 5000);
+        }
+
+        async function loadMinIOPlugins() {
+            try {
+                const response = await PluginAPI.getMinIOPlugins();
+                minioPlugins = response.plugins;
+                renderMinIOPlugins();
+                
+                document.getElementById('install-stats').textContent = `${minioPlugins.length} 个可用插件`;
+            } catch (error) {
+                UIComponents.createNotification('加载MinIO插件失败: ' + error.message, 'error');
+            }
+        }
+
+        function renderMinIOPlugins(plugins = minioPlugins) {
+            const container = document.getElementById('minio-plugins-list');
+            
+            if (plugins.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-secondary">未找到插件</div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="grid gap-3 max-h-96 overflow-y-auto">
+                    ${plugins.map(plugin => {
+                        const parsed = Utils.parsePluginName(plugin.object_name);
+                        return `
+                            <div class="flex items-center justify-between p-3 bg-secondary rounded border hover:border-accent transition-colors">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" class="minio-checkbox" data-filename="${plugin.object_name}" 
+                                           onchange="toggleMinIOSelection(this)">
+                                    <div>
+                                        <div class="font-medium">${parsed.displayName}</div>
+                                        <div class="text-secondary text-sm">
+                                            v${parsed.version} • ${UIComponents.formatFileSize(plugin.size)} • 
+                                            ${UIComponents.formatDate(plugin.last_modified)}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button onclick="installSinglePlugin('${plugin.object_name}')" 
+                                            class="btn btn-primary btn-sm">安装</button>
+                                    <button onclick="copyPluginDownloadLink('${plugin.object_name}')" 
+                                            class="btn btn-secondary btn-sm">复制链接</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function filterMinIOPlugins() {
+            const searchTerm = document.getElementById('minio-search').value.toLowerCase();
+            const filtered = minioPlugins.filter(plugin => 
+                plugin.object_name.toLowerCase().includes(searchTerm)
+            );
+            renderMinIOPlugins(filtered);
+        }
+
+        function toggleMinIOSelection(checkbox) {
+            if (checkbox.checked) {
+                selectedMinIOPlugins.add(checkbox.dataset.filename);
+            } else {
+                selectedMinIOPlugins.delete(checkbox.dataset.filename);
+            }
+        }
+
+        function selectAllMinIO() {
+            const checkboxes = document.querySelectorAll('.minio-checkbox');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            
+            checkboxes.forEach(cb => {
+                cb.checked = !allChecked;
+                toggleMinIOSelection(cb);
+            });
+        }
+
+        async function batchInstallMinIO() {
+            if (selectedMinIOPlugins.size === 0) {
+                UIComponents.createNotification('请先选择要安装的插件', 'warning');
+                return;
+            }
+
+            try {
+                const result = await PluginAPI.batchInstallPlugins([...selectedMinIOPlugins]);
+                UIComponents.createNotification(`批量安装已启动，${result.results.length} 个任务`, 'success');
+                
+                // 记录任务ID
+                result.results.forEach(r => {
+                    if (r.job_id) {
+                        installJobs.set(r.job_id, { filename: r.filename, status: r.status });
+                    }
+                });
+                
+                switchTab('progress');
+            } catch (error) {
+                UIComponents.createNotification('批量安装失败: ' + error.message, 'error');
+            }
+        }
+
+        async function installSinglePlugin(filename) {
+            try {
+                UIComponents.createNotification('开始安装插件...', 'info');
+                const result = await PluginAPI.installPlugin(filename); // Use sync install
+                
+                if (result.data?.job_id) {
+                    installJobs.set(result.data.job_id, { filename, status: 'started' });
+                    UIComponents.createNotification('插件安装已启动', 'success');
+                    switchTab('progress');
+                }
+            } catch (error) {
+                UIComponents.createNotification('安装失败: ' + error.message, 'error');
+            }
+        }
+
+        async function copyPluginDownloadLink(filename) {
+            try {
+                UIComponents.createNotification('正在生成下载链接...', 'info');
+                const result = await PluginAPI.getPluginDownloadUrl(filename);
+                Utils.copyToClipboard(result.download_url);
+            } catch (error) {
+                UIComponents.createNotification('获取下载链接失败: ' + error.message, 'error');
+            }
+        }
+
+        async function installAllAvailable() {
+            const modal = UIComponents.createModal(
+                '确认批量安装',
+                `确定要安装全部 ${minioPlugins.length} 个可用插件吗？这可能需要较长时间。`,
+                [
+                    { text: '取消', onclick: 'this.closest(".fixed").remove()' },
+                    { text: '确认安装', class: 'btn-primary', onclick: 'confirmInstallAll()' }
+                ]
+            );
+        }
+
+        async function confirmInstallAll() {
+            try {
+                document.querySelector('.fixed').remove();
+                
+                const allFilenames = minioPlugins.map(p => p.object_name);
+                const result = await PluginAPI.batchInstallPlugins(allFilenames);
+                
+                result.results.forEach(r => {
+                    if (r.job_id) {
+                        installJobs.set(r.job_id, { filename: r.filename, status: r.status });
+                    }
+                });
+
+                UIComponents.createNotification(`批量安装已启动，${result.results.length} 个任务`, 'success');
+                switchTab('progress');
+            } catch (error) {
+                UIComponents.createNotification('批量安装失败: ' + error.message, 'error');
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active', 'border-accent-blue', 'text-accent-blue');
+                btn.classList.add('border-transparent', 'text-secondary');
+            });
+            
+            document.getElementById(`tab-${tabName}`).classList.add('active', 'border-accent-blue', 'text-accent-blue');
+            document.getElementById(`tab-${tabName}`).classList.remove('border-transparent', 'text-secondary');
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            
+            currentTab = tabName;
+            
+            if (tabName === 'progress') {
+                refreshProgress();
+            }
+        }
+
+        async function trackJob(jobId) {
+            installJobs.set(jobId, { filename: 'unknown', status: 'tracking' });
+            await refreshProgress();
+        }
+
+        async function refreshProgress() {
+            if (installJobs.size === 0) {
+                document.getElementById('progress-list').innerHTML = '<div class="text-center py-8 text-secondary">暂无安装任务</div>';
+                return;
+            }
+
+            const progressHTML = [];
+            
+            for (const [jobId, job] of installJobs.entries()) {
+                try {
+                    const statusResp = await PluginAPI.getInstallStatus(jobId);
+                    const status = statusResp.data;
+                    
+                    const statusClass = {
+                        'finished': 'status-online',
+                        'failed': 'status-offline',
+                        'started': 'status-loading',
+                        'queued': 'status-loading'
+                    }[status.status] || 'text-secondary';
+
+                    const statusIcon = {
+                        'finished': '✅',
+                        'failed': '❌', 
+                        'started': '⚡',
+                        'queued': '⏳'
+                    }[status.status] || '❓';
+
+                    progressHTML.push(`
+                        <div class="border border-accent rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="${statusClass}">${statusIcon}</span>
+                                    <div>
+                                        <div class="font-medium">${Utils.parsePluginName(job.filename).displayName}</div>
+                                        <div class="text-secondary text-sm">Job ID: ${jobId}</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="px-2 py-1 rounded text-xs ${statusClass.replace('status-', 'bg-')}">${status.status}</div>
+                                </div>
+                            </div>
+                            
+                            ${status.reason ? `<div class="text-secondary text-sm mb-2">原因: ${status.reason}</div>` : ''}
+                            
+                            <div class="flex gap-2">
+                                ${status.status === 'failed' ? 
+                                    `<button onclick="retryInstall('${jobId}')" class="btn btn-secondary btn-sm">重试</button>` : ''
+                                }
+                                ${status.status === 'started' || status.status === 'queued' ? 
+                                    `<button onclick="cancelInstall('${jobId}')" class="btn btn-danger btn-sm">取消</button>` : ''
+                                }
+                                <button onclick="removeJob('${jobId}')" class="btn btn-secondary btn-sm">移除</button>
+                            </div>
+                        </div>
+                    `);
+                    
+                } catch (error) {
+                    progressHTML.push(`
+                        <div class="border border-red-500 rounded-lg p-4">
+                            <div class="flex items-center gap-3">
+                                <span class="status-offline">❌</span>
+                                <div>
+                                    <div class="font-medium">${Utils.parsePluginName(job.filename).displayName}</div>
+                                    <div class="text-secondary text-sm">获取状态失败: ${error.message}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+                }
+            }
+
+            document.getElementById('progress-list').innerHTML = progressHTML.join('');
+        }
+
+        async function retryInstall(jobId) {
+            try {
+                await fetch(`http://localhost:8000/v1/RetryInstallPackage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ job_id: jobId })
+                });
+                UIComponents.createNotification('重试安装已启动', 'success');
+                await refreshProgress();
+            } catch (error) {
+                UIComponents.createNotification('重试失败: ' + error.message, 'error');
+            }
+        }
+
+        async function cancelInstall(jobId) {
+            try {
+                await fetch(`http://localhost:8000/v1/CancelInstallPackage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ job_id: jobId })
+                });
+                UIComponents.createNotification('安装已取消', 'success');
+                await refreshProgress();
+            } catch (error) {
+                UIComponents.createNotification('取消失败: ' + error.message, 'error');
+            }
+        }
+
+        function removeJob(jobId) {
+            installJobs.delete(jobId);
+            refreshProgress();
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('border-accent-blue');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('border-accent-blue');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('border-accent-blue');
+            
+            const files = Array.from(e.dataTransfer.files);
+            processFiles(files);
+        }
+
+        function handleFileSelect(e) {
+            const files = Array.from(e.target.files);
+            processFiles(files);
+        }
+
+        function processFiles(files) {
+            const whlFiles = files.filter(f => f.name.endsWith('.whl'));
+            
+            if (whlFiles.length === 0) {
+                UIComponents.createNotification('请选择.whl格式的插件文件', 'warning');
+                return;
+            }
+
+            UIComponents.createNotification('本地上传功能开发中...', 'info');
+        }
+
+        function showInstallGuide() {
+            const content = `
+                <div class="space-y-4">
+                    <h4 class="font-bold">安装方式</h4>
+                    <div class="space-y-2 text-sm">
+                        <p><strong>1. MinIO插件库：</strong>从云端插件仓库直接安装</p>
+                        <p><strong>2. 本地上传：</strong>上传本地.whl文件安装</p>
+                        <p><strong>3. URL安装：</strong>通过插件下载URL安装</p>
+                    </div>
+                    
+                    <h4 class="font-bold">注意事项</h4>
+                    <div class="space-y-1 text-sm text-secondary">
+                        <p>• 安装前请确保插件兼容性</p>
+                        <p>• 大型插件安装可能需要较长时间</p>
+                        <p>• 可在"安装进度"标签页查看详细进度</p>
+                    </div>
+                </div>
+            `;
+
+            UIComponents.createModal('安装指南', content, [
+                { text: '我知道了', onclick: 'this.closest(".fixed").remove()' }
+            ]);
+        }
+
+        function refreshPage() {
+            window.location.reload();
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

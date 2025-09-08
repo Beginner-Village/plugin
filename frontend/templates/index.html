@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HiAgent 插件管理中心</title>
+    <link rel="stylesheet" href="/static/css/tailwind.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <nav class="bg-secondary border-b border-accent px-4 py-3">
+        <div class="container flex justify-between items-center">
+            <div class="flex items-center gap-6">
+                <h1 class="text-xl font-bold bg-gradient bg-clip-text text-transparent">
+                    🤖 HiAgent 插件中心
+                </h1>
+                <div class="flex gap-4">
+                    <a href="/" class="text-primary hover:text-accent-blue transition-colors">仪表板</a>
+                    <a href="/plugins" class="text-secondary hover:text-primary transition-colors">插件管理</a>
+                    <a href="/install" class="text-secondary hover:text-primary transition-colors">安装插件</a>
+                    <a href="/monitor" class="text-secondary hover:text-primary transition-colors">系统监控</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div id="system-status" class="flex items-center gap-2">
+                    <span class="animate-pulse">🔄</span>
+                    <span class="text-sm">检查状态中...</span>
+                </div>
+                <button onclick="refreshData()" class="btn btn-secondary">刷新</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区域 -->
+    <main class="container py-6">
+        <!-- 系统概览 -->
+        <section class="mb-8">
+            <h2 class="text-2xl font-bold mb-6">系统概览</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 系统状态卡片 -->
+                <div class="card">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 bg-gradient rounded-lg flex items-center justify-center">
+                            🚀
+                        </div>
+                        <div>
+                            <h3 class="font-bold">系统状态</h3>
+                            <p class="text-secondary text-sm">API服务状态</p>
+                        </div>
+                    </div>
+                    <div id="api-status-detail">
+                        <div class="animate-pulse">加载中...</div>
+                    </div>
+                </div>
+
+                <!-- 插件统计卡片 -->
+                <div class="card">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 bg-gradient rounded-lg flex items-center justify-center">
+                            📦
+                        </div>
+                        <div>
+                            <h3 class="font-bold">插件统计</h3>
+                            <p class="text-secondary text-sm">已安装/可用插件</p>
+                        </div>
+                    </div>
+                    <div id="plugin-stats">
+                        <div class="animate-pulse">统计中...</div>
+                    </div>
+                </div>
+
+                <!-- 快速操作卡片 -->
+                <div class="card">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 bg-gradient rounded-lg flex items-center justify-center">
+                            ⚡
+                        </div>
+                        <div>
+                            <h3 class="font-bold">快速操作</h3>
+                            <p class="text-secondary text-sm">常用功能</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <button onclick="window.location.href='/install'" class="btn btn-primary w-full">安装新插件</button>
+                        <button onclick="window.location.href='/plugins'" class="btn btn-secondary w-full">管理插件</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab导航 -->
+        <section class="mb-6">
+            <div class="border-b border-accent">
+                <nav class="flex gap-6">
+                    <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-button active px-4 py-2 border-b-2 border-accent-blue text-accent-blue">
+                        仪表板
+                    </button>
+                    <button onclick="switchTab('recent')" id="tab-recent" class="tab-button px-4 py-2 border-b-2 border-transparent text-secondary hover:text-primary">
+                        最近操作
+                    </button>
+                    <button onclick="switchTab('logs')" id="tab-logs" class="tab-button px-4 py-2 border-b-2 border-transparent text-secondary hover:text-primary">
+                        系统日志
+                    </button>
+                </nav>
+            </div>
+        </section>
+
+        <!-- Tab内容区域 -->
+        <section id="tab-content">
+            <!-- 仪表板内容 -->
+            <div id="content-dashboard" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- 热门插件 -->
+                    <div class="card">
+                        <h3 class="text-lg font-bold mb-4">🔥 热门插件</h3>
+                        <div id="popular-plugins" class="space-y-3">
+                            <div class="animate-pulse">加载热门插件...</div>
+                        </div>
+                    </div>
+
+                    <!-- 最近安装 -->
+                    <div class="card">
+                        <h3 class="text-lg font-bold mb-4">📦 最近安装</h3>
+                        <div id="recent-installations" class="space-y-3">
+                            <div class="animate-pulse">加载安装记录...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 最近操作内容 -->
+            <div id="content-recent" class="tab-content hidden">
+                <div class="card">
+                    <h3 class="text-lg font-bold mb-4">最近操作记录</h3>
+                    <div id="recent-operations">
+                        <div class="animate-pulse">加载操作记录...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统日志内容 -->
+            <div id="content-logs" class="tab-content hidden">
+                <div class="card">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold">系统日志</h3>
+                        <div class="flex gap-2">
+                            <select id="log-level" class="input text-sm" onchange="setLogLevel()">
+                                <option value="DEBUG">DEBUG</option>
+                                <option value="INFO" selected>INFO</option>
+                                <option value="WARNING">WARNING</option>
+                                <option value="ERROR">ERROR</option>
+                            </select>
+                            <button onclick="clearLogs()" class="btn btn-secondary">清空</button>
+                        </div>
+                    </div>
+                    <div id="log-container" class="bg-secondary rounded p-4 max-h-96 overflow-y-auto">
+                        <div class="text-secondary">等待日志...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/js/utils.js"></script>
+    <script src="/static/js/components.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script>
+        let currentTab = 'dashboard';
+
+        async function init() {
+            await checkSystemStatus();
+            await loadDashboard();
+            setInterval(checkSystemStatus, 30000); // 每30秒检查一次状态
+        }
+
+        async function checkSystemStatus() {
+            try {
+                const status = await PluginAPI.getSystemStatus();
+                updateSystemStatus(status);
+            } catch (error) {
+                updateSystemStatus({ api_status: 'offline', error: error.message });
+            }
+        }
+
+        function updateSystemStatus(status) {
+            const statusElement = document.getElementById('system-status');
+            const isOnline = status.api_status === 'online';
+            
+            statusElement.innerHTML = `
+                <span class="${isOnline ? 'status-online' : 'status-offline'}">
+                    ${isOnline ? '🟢' : '🔴'}
+                </span>
+                <span class="text-sm">${isOnline ? 'API在线' : 'API离线'}</span>
+            `;
+
+            // 更新详细状态
+            document.getElementById('api-status-detail').innerHTML = `
+                <div class="space-y-2">
+                    <div class="flex justify-between">
+                        <span>API状态:</span>
+                        <span class="${isOnline ? 'status-online' : 'status-offline'}">${status.api_status}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>后端地址:</span>
+                        <span class="text-secondary text-sm">${status.backend_url || 'localhost:8000'}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>MinIO地址:</span>
+                        <span class="text-secondary text-sm">${status.minio_url || '10.10.10.224:9000'}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function loadDashboard() {
+            try {
+                // 加载插件统计
+                const minioPlugins = await PluginAPI.getMinIOPlugins();
+                const installedPlugins = await PluginAPI.getInstalledPlugins();
+                
+                document.getElementById('plugin-stats').innerHTML = `
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span>可用插件:</span>
+                            <span class="font-bold text-accent-blue">${minioPlugins.total}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>已安装:</span>
+                            <span class="font-bold text-success">${installedPlugins.total || 0}</span>
+                        </div>
+                    </div>
+                `;
+
+                // 显示热门插件（前5个）
+                const popularPlugins = minioPlugins.plugins.slice(0, 5);
+                document.getElementById('popular-plugins').innerHTML = popularPlugins.map(plugin => {
+                    const pluginInfo = Utils.parsePluginName(plugin.object_name);
+                    return `
+                        <div class="flex justify-between items-center p-3 bg-secondary rounded">
+                            <div class="flex items-center gap-3">
+                                <span>${Utils.getPluginIcon('default')}</span>
+                                <div>
+                                    <div class="font-medium">${pluginInfo.displayName}</div>
+                                    <div class="text-secondary text-sm">v${pluginInfo.version}</div>
+                                </div>
+                            </div>
+                            <button onclick="installPlugin('${plugin.object_name}')" class="btn btn-primary btn-sm">安装</button>
+                        </div>
+                    `;
+                }).join('');
+
+            } catch (error) {
+                UIComponents.createNotification('加载数据失败: ' + error.message, 'error');
+            }
+        }
+
+        function switchTab(tabName) {
+            // 更新tab按钮状态
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active', 'border-accent-blue', 'text-accent-blue');
+                btn.classList.add('border-transparent', 'text-secondary');
+            });
+            
+            document.getElementById(`tab-${tabName}`).classList.add('active', 'border-accent-blue', 'text-accent-blue');
+            document.getElementById(`tab-${tabName}`).classList.remove('border-transparent', 'text-secondary');
+
+            // 切换内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            
+            currentTab = tabName;
+        }
+
+        async function installPlugin(filename) {
+            try {
+                UIComponents.createNotification('开始安装插件...', 'info');
+                const result = await PluginAPI.installPlugin(filename);
+                UIComponents.createNotification('插件安装已启动', 'success');
+                
+                // 跳转到安装页面查看进度
+                window.location.href = `/install?job=${result.data.job_id}`;
+                
+            } catch (error) {
+                UIComponents.createNotification('安装失败: ' + error.message, 'error');
+            }
+        }
+
+        async function refreshData() {
+            await Promise.all([checkSystemStatus(), loadDashboard()]);
+            UIComponents.createNotification('数据已刷新', 'success', 2000);
+        }
+
+        async function setLogLevel() {
+            const level = document.getElementById('log-level').value;
+            try {
+                await fetch(`http://localhost:8000/loggingLevel?level=${level}`);
+                UIComponents.createNotification(`日志级别已设置为 ${level}`, 'success', 2000);
+            } catch (error) {
+                UIComponents.createNotification('设置日志级别失败', 'error');
+            }
+        }
+
+        function clearLogs() {
+            document.getElementById('log-container').innerHTML = '<div class="text-secondary">日志已清空</div>';
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

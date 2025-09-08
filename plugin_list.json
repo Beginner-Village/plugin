@@ -1,0 +1,248 @@
+[
+  {
+    "object_name": "hiagent_plugin_amap-0.2.1-py3-none-any.whl",
+    "size": 36537,
+    "last_modified": "2025-08-21T07:49:05.916000+00:00",
+    "etag": "e313e2202ac47da65d66d14e6a69c359"
+  },
+  {
+    "object_name": "hiagent_plugin_bingsearch-0.2.1-py3-none-any.whl",
+    "size": 10654,
+    "last_modified": "2025-08-21T07:49:05.915000+00:00",
+    "etag": "c0e89863ddd13e5da304cd670d893c20"
+  },
+  {
+    "object_name": "hiagent_plugin_dingtalk-0.2.1-py3-none-any.whl",
+    "size": 7032,
+    "last_modified": "2025-08-21T07:49:05.902000+00:00",
+    "etag": "0fabacbf8e1aba2de44cd4067fd0ddc2"
+  },
+  {
+    "object_name": "hiagent_plugin_duckduckgosearch-0.2.1-py3-none-any.whl",
+    "size": 11797,
+    "last_modified": "2025-08-21T07:49:05.894000+00:00",
+    "etag": "439de2981abb9a1ac2fdf8e188a4d6c8"
+  },
+  {
+    "object_name": "hiagent_plugin_feishu-0.2.0-py3-none-any.whl",
+    "size": 5769,
+    "last_modified": "2025-08-21T07:49:05.894000+00:00",
+    "etag": "e4ca1bed12c0e44fc95939cf87e9a605"
+  },
+  {
+    "object_name": "hiagent_plugin_feishu_base-0.2.1-py3-none-any.whl",
+    "size": 12812,
+    "last_modified": "2025-08-21T07:49:05.894000+00:00",
+    "etag": "2f78fd064a1ab63a44312905e18d1060"
+  },
+  {
+    "object_name": "hiagent_plugin_feishu_calendar-0.2.1-py3-none-any.whl",
+    "size": 14389,
+    "last_modified": "2025-08-21T07:49:05.896000+00:00",
+    "etag": "3fd7d096274c48493d94fe1c9862afbf"
+  },
+  {
+    "object_name": "hiagent_plugin_feishu_docx-0.2.1-py3-none-any.whl",
+    "size": 24588,
+    "last_modified": "2025-08-21T07:49:05.896000+00:00",
+    "etag": "ecf70907247c225d698e208b6290f559"
+  },
+  {
+    "object_name": "hiagent_plugin_feishu_message-0.2.0-py3-none-any.whl",
+    "size": 10067,
+    "last_modified": "2025-08-21T07:49:05.857000+00:00",
+    "etag": "b8428a36f4eb29e0720eb1b7b39d3445"
+  },
+  {
+    "object_name": "hiagent_plugin_feishu_spreadsheet-0.2.1-py3-none-any.whl",
+    "size": 12738,
+    "last_modified": "2025-08-21T07:49:05.855000+00:00",
+    "etag": "441474bb30b91b206163bc513e943844"
+  },
+  {
+    "object_name": "hiagent_plugin_feishu_task-0.2.0-py3-none-any.whl",
+    "size": 9814,
+    "last_modified": "2025-08-21T07:49:05.855000+00:00",
+    "etag": "de9e4365e8c7005e1e46ecc2b1b5438a"
+  },
+  {
+    "object_name": "hiagent_plugin_feishu_wiki-0.2.1-py3-none-any.whl",
+    "size": 6958,
+    "last_modified": "2025-08-21T07:49:05.855000+00:00",
+    "etag": "6de94251c16b2fc4b192fe50ca49116e"
+  },
+  {
+    "object_name": "hiagent_plugin_firecrawl-0.2.0-py3-none-any.whl",
+    "size": 18769,
+    "last_modified": "2025-08-21T07:49:05.865000+00:00",
+    "etag": "4bb80d43cb6917c13bfa4444a196fa32"
+  },
+  {
+    "object_name": "hiagent_plugin_github_toolkit-0.2.12-py3-none-any.whl",
+    "size": 13923,
+    "last_modified": "2025-08-21T07:49:05.839000+00:00",
+    "etag": "ae83ce72f5814c1a59155d3a2fe679e3"
+  },
+  {
+    "object_name": "hiagent_plugin_gitlab_toolkit-0.2.6-py3-none-any.whl",
+    "size": 10906,
+    "last_modified": "2025-08-21T07:49:05.830000+00:00",
+    "etag": "251f635a775b988499c4f7354cd3199b"
+  },
+  {
+    "object_name": "hiagent_plugin_jira_toolkit-1.2.0-py3-none-any.whl",
+    "size": 9393,
+    "last_modified": "2025-08-21T07:49:05.829000+00:00",
+    "etag": "088e9381682cfbc63cde083675333fe2"
+  },
+  {
+    "object_name": "hiagent_plugin_json_process-0.2.1-py3-none-any.whl",
+    "size": 9628,
+    "last_modified": "2025-08-21T07:49:05.829000+00:00",
+    "etag": "8f20f8e33b2bff9d151739d9642f6d99"
+  },
+  {
+    "object_name": "hiagent_plugin_json_toolkit-0.2.1-py3-none-any.whl",
+    "size": 5974,
+    "last_modified": "2025-08-21T07:49:05.829000+00:00",
+    "etag": "81bcc2421280fec1c2588cd72b4556da"
+  },
+  {
+    "object_name": "hiagent_plugin_kuaidiniao-0.2.1-py3-none-any.whl",
+    "size": 20010,
+    "last_modified": "2025-08-21T07:49:05.811000+00:00",
+    "etag": "0434523c9e519dffe39b3fac07069cbb"
+  },
+  {
+    "object_name": "hiagent_plugin_maths-0.2.1-py3-none-any.whl",
+    "size": 10472,
+    "last_modified": "2025-08-21T07:49:05.811000+00:00",
+    "etag": "7d682ad08e52a538c29e719c1a921c17"
+  },
+  {
+    "object_name": "hiagent_plugin_mojiweather-0.2.1-py3-none-any.whl",
+    "size": 591393,
+    "last_modified": "2025-08-21T07:49:05.848000+00:00",
+    "etag": "ed8aa260759b6b6b6e6d5e91b7dc5532"
+  },
+  {
+    "object_name": "hiagent_plugin_notiontoolspec-1.2.0-py3-none-any.whl",
+    "size": 8847,
+    "last_modified": "2025-08-21T07:49:05.811000+00:00",
+    "etag": "1fe2ba2406cd4d8d209947665539316a"
+  },
+  {
+    "object_name": "hiagent_plugin_qrcode-0.2.1-py3-none-any.whl",
+    "size": 7125,
+    "last_modified": "2025-08-21T07:49:05.811000+00:00",
+    "etag": "89be0f4b9ef9607707cbf03e412fb0ad"
+  },
+  {
+    "object_name": "hiagent_plugin_regex-0.2.1-py3-none-any.whl",
+    "size": 9264,
+    "last_modified": "2025-08-21T07:49:05.807000+00:00",
+    "etag": "19490c85d4f2c6ae2e80f722d1edaad2"
+  },
+  {
+    "object_name": "hiagent_plugin_salesforce-0.2.1-py3-none-any.whl",
+    "size": 8328,
+    "last_modified": "2025-08-21T07:49:05.782000+00:00",
+    "etag": "63a22f46d337ec21bdd9b1c12adfee2a"
+  },
+  {
+    "object_name": "hiagent_plugin_semantic_scholar-1.2.0-py3-none-any.whl",
+    "size": 11644,
+    "last_modified": "2025-08-21T07:49:05.779000+00:00",
+    "etag": "37a56e498bddb446f58e44ce62192e25"
+  },
+  {
+    "object_name": "hiagent_plugin_stackexchange-1.1.0-py3-none-any.whl",
+    "size": 4927,
+    "last_modified": "2025-08-21T07:49:05.782000+00:00",
+    "etag": "c310fcbdc60133b8caa9abafa5de1a8e"
+  },
+  {
+    "object_name": "hiagent_plugin_taopiaopiao-0.2.0-py3-none-any.whl",
+    "size": 13032,
+    "last_modified": "2025-08-21T07:49:05.780000+00:00",
+    "etag": "a8a107f3131cd3d39bf7597007af4fb5"
+  },
+  {
+    "object_name": "hiagent_plugin_tianyancha-0.2.2-py3-none-any.whl",
+    "size": 27035,
+    "last_modified": "2025-08-21T07:49:05.780000+00:00",
+    "etag": "b38e3af0a8615041b5e07f41c503513d"
+  },
+  {
+    "object_name": "hiagent_plugin_time-0.2.0-py3-none-any.whl",
+    "size": 8098,
+    "last_modified": "2025-08-21T07:49:05.778000+00:00",
+    "etag": "e84cf3dc10f544cb0a09be796247dfc7"
+  },
+  {
+    "object_name": "hiagent_plugin_vectorizer_ai-0.2.0-py3-none-any.whl",
+    "size": 8024,
+    "last_modified": "2025-08-21T07:49:05.755000+00:00",
+    "etag": "969a88678e4b22f044c52805d203cc54"
+  },
+  {
+    "object_name": "hiagent_plugin_volc_searchbot-0.2.1-py3-none-any.whl",
+    "size": 18171,
+    "last_modified": "2025-08-21T07:49:05.754000+00:00",
+    "etag": "d9687b09421c84f811c0098bd1d69e22"
+  },
+  {
+    "object_name": "hiagent_plugin_volc_speech2text-0.2.1-py3-none-any.whl",
+    "size": 21350,
+    "last_modified": "2025-08-21T07:49:05.758000+00:00",
+    "etag": "68e04bbf8bd53643260081ac19577d60"
+  },
+  {
+    "object_name": "hiagent_plugin_volc_text2image-0.2.1-py3-none-any.whl",
+    "size": 18437,
+    "last_modified": "2025-08-21T07:49:05.754000+00:00",
+    "etag": "e08d299755a998576b117a5697b39919"
+  },
+  {
+    "object_name": "hiagent_plugin_webscraper-0.2.1-py3-none-any.whl",
+    "size": 33340,
+    "last_modified": "2025-08-21T07:49:05.750000+00:00",
+    "etag": "f93d3f058ac1a3424ee5cafd5293a0f0"
+  },
+  {
+    "object_name": "hiagent_plugin_wecom-0.2.1-py3-none-any.whl",
+    "size": 257327,
+    "last_modified": "2025-08-21T07:49:05.752000+00:00",
+    "etag": "c612e48e31d6ad4347d6dfcfc67cac30"
+  },
+  {
+    "object_name": "hiagent_plugin_wikidata-0.2.0-py3-none-any.whl",
+    "size": 5728,
+    "last_modified": "2025-08-21T07:49:05.734000+00:00",
+    "etag": "243948ecfaaed280080fea3ec9666eb8"
+  },
+  {
+    "object_name": "hiagent_plugin_wikipedia-0.2.0-py3-none-any.whl",
+    "size": 17078,
+    "last_modified": "2025-08-21T07:49:05.734000+00:00",
+    "etag": "8dbedd60377c99fa58ebc9c160f02f0e"
+  },
+  {
+    "object_name": "hiagent_plugin_wolfram_alpha-1.1.0-py3-none-any.whl",
+    "size": 10260,
+    "last_modified": "2025-08-21T07:49:05.734000+00:00",
+    "etag": "89d6fd61e5278242ea199d1bfbe42957"
+  },
+  {
+    "object_name": "hiagent_plugin_xml_toolkit-0.2.1-py3-none-any.whl",
+    "size": 5239,
+    "last_modified": "2025-08-21T07:49:05.733000+00:00",
+    "etag": "88d4d06f4b32a3d855ae942ede4b285d"
+  },
+  {
+    "object_name": "hiagent_plugin_yahoo_finance-0.2.0-py3-none-any.whl",
+    "size": 12468,
+    "last_modified": "2025-08-21T07:49:05.730000+00:00",
+    "etag": "367bbad069b7a9b768ae0a1c78a73e6c"
+  }
+]

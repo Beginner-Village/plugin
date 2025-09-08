@@ -43,10 +43,11 @@ class Wheel(pkginfo.Distribution):
     def __init__(self, filename, metadata_version=None):
         self.filename = filename
         self.metadata_version = metadata_version
+        self.reader = None  # 初始化reader属性
         self.extractMetadata()
 
     def __del__(self):
-        if self.reader is not None:
+        if hasattr(self, 'reader') and self.reader is not None:
             self.reader.close()
 
     @property

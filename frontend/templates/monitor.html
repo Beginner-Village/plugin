@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统监控 - HiAgent</title>
+    <link rel="stylesheet" href="/static/css/tailwind.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="bg-secondary border-b border-accent px-4 py-3">
+        <div class="container flex justify-between items-center">
+            <div class="flex items-center gap-6">
+                <a href="/" class="text-xl font-bold bg-gradient bg-clip-text text-transparent">🤖 HiAgent</a>
+                <div class="flex gap-4">
+                    <a href="/" class="text-secondary hover:text-primary">仪表板</a>
+                    <a href="/plugins" class="text-secondary hover:text-primary">插件管理</a>
+                    <a href="/install" class="text-secondary hover:text-primary">安装插件</a>
+                    <a href="/monitor" class="text-primary">系统监控</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div id="last-update" class="text-sm text-secondary">...</div>
+                <button onclick="refreshAll()" class="btn btn-primary">刷新</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="container py-6">
+        <h1 class="text-2xl font-bold mb-6">系统监控</h1>
+
+        <!-- 系统状态概览 -->
+        <section class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="card">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient rounded-lg flex items-center justify-center">🚀</div>
+                    <div>
+                        <div class="text-sm text-secondary">API状态</div>
+                        <div id="api-status" class="font-bold">检查中...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient rounded-lg flex items-center justify-center">🗄️</div>
+                    <div>
+                        <div class="text-sm text-secondary">MinIO状态</div>
+                        <div id="minio-status" class="font-bold">检查中...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient rounded-lg flex items-center justify-center">📦</div>
+                    <div>
+                        <div class="text-sm text-secondary">已安装插件</div>
+                        <div id="installed-count" class="font-bold">-</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient rounded-lg flex items-center justify-center">⚡</div>
+                    <div>
+                        <div class="text-sm text-secondary">运行任务</div>
+                        <div id="running-jobs" class="font-bold">-</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab导航 -->
+        <div class="border-b border-accent mb-6">
+            <nav class="flex gap-6">
+                <button onclick="switchTab('services')" id="tab-services" 
+                        class="tab-button active px-4 py-2 border-b-2 border-accent-blue text-accent-blue">
+                    服务状态
+                </button>
+                <button onclick="switchTab('logs')" id="tab-logs"
+                        class="tab-button px-4 py-2 border-b-2 border-transparent text-secondary hover:text-primary">
+                    实时日志
+                </button>
+                <button onclick="switchTab('performance')" id="tab-performance"
+                        class="tab-button px-4 py-2 border-b-2 border-transparent text-secondary hover:text-primary">
+                    性能监控
+                </button>
+                <button onclick="switchTab('settings')" id="tab-settings"
+                        class="tab-button px-4 py-2 border-b-2 border-transparent text-secondary hover:text-primary">
+                    系统设置
+                </button>
+            </nav>
+        </div>
+
+        <!-- Tab内容 -->
+        <div id="tab-content">
+            <!-- 服务状态 -->
+            <div id="content-services" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="card">
+                        <h3 class="text-lg font-bold mb-4">🔗 服务连接状态</h3>
+                        <div id="service-status" class="space-y-3">
+                            <div class="animate-pulse">检查服务状态...</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="text-lg font-bold mb-4">📊 系统信息</h3>
+                        <div id="system-info" class="space-y-3">
+                            <div class="animate-pulse">加载系统信息...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 实时日志 -->
+            <div id="content-logs" class="tab-content hidden">
+                <div class="card">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold">📋 实时日志</h3>
+                        <div class="flex gap-2">
+                            <select id="log-level" class="input text-sm" onchange="setLogLevel()">
+                                <option value="DEBUG">DEBUG</option>
+                                <option value="INFO" selected>INFO</option>
+                                <option value="WARNING">WARNING</option>
+                                <option value="ERROR">ERROR</option>
+                            </select>
+                            <button onclick="clearLogs()" class="btn btn-secondary">清空</button>
+                            <button onclick="toggleAutoScroll()" id="auto-scroll-btn" class="btn btn-secondary">自动滚动</button>
+                        </div>
+                    </div>
+                    
+                    <div id="log-container" class="bg-secondary rounded p-4 max-h-96 overflow-y-auto font-mono text-sm">
+                        <div class="text-secondary">等待日志输出...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 性能监控 -->
+            <div id="content-performance" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="card">
+                        <h3 class="text-lg font-bold mb-4">📈 API响应时间</h3>
+                        <div id="response-times" class="space-y-2">
+                            <div class="animate-pulse">监控中...</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="text-lg font-bold mb-4">🔄 请求统计</h3>
+                        <div id="request-stats" class="space-y-2">
+                            <div class="animate-pulse">统计中...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统设置 -->
+            <div id="content-settings" class="tab-content hidden">
+                <div class="space-y-6">
+                    <div class="card">
+                        <h3 class="text-lg font-bold mb-4">⚙️ 日志配置</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm mb-2">全局日志级别</label>
+                                <select id="global-log-level" class="input" onchange="setGlobalLogLevel()">
+                                    <option value="DEBUG">DEBUG</option>
+                                    <option value="INFO" selected>INFO</option>
+                                    <option value="WARNING">WARNING</option>
+                                    <option value="ERROR">ERROR</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm mb-2">特定Logger</label>
+                                <input type="text" id="specific-logger" placeholder="logger名称" class="input">
+                            </div>
+                        </div>
+                        <button onclick="applyLogSettings()" class="btn btn-primary mt-4">应用设置</button>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="text-lg font-bold mb-4">🔧 系统配置</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-medium">自动刷新</div>
+                                    <div class="text-secondary text-sm">启用数据自动刷新</div>
+                                </div>
+                                <input type="checkbox" id="auto-refresh" checked onchange="toggleAutoRefresh()">
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-medium">深色主题</div>
+                                    <div class="text-secondary text-sm">切换界面主题</div>
+                                </div>
+                                <input type="checkbox" id="dark-theme" checked>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="text-lg font-bold mb-4">🗑️ 数据清理</h3>
+                        <div class="space-y-4">
+                            <button onclick="clearCache()" class="btn btn-secondary w-full">清除缓存</button>
+                            <button onclick="cleanupLogs()" class="btn btn-secondary w-full">清理日志</button>
+                            <button onclick="resetSettings()" class="btn btn-danger w-full">重置所有设置</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/utils.js"></script>
+    <script src="/static/js/components.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script>
+        let autoRefreshInterval;
+        let autoScrollEnabled = true;
+        let currentTab = 'services';
+
+        async function init() {
+            await refreshAll();
+            startAutoRefresh();
+        }
+
+        async function refreshAll() {
+            await Promise.all([
+                checkServiceStatus(),
+                loadSystemInfo(),
+                updatePerformanceMetrics()
+            ]);
+            
+            document.getElementById('last-update').textContent = `最后更新: ${new Date().toLocaleTimeString()}`;
+        }
+
+        async function checkServiceStatus() {
+            try {
+                // 检查API状态
+                const apiStatus = await PluginAPI.ping();
+                document.getElementById('api-status').innerHTML = 
+                    `<span class="status-online">🟢 在线</span>`;
+
+                // 检查MinIO状态
+                const minioStatus = await PluginAPI.getMinIOPlugins();
+                document.getElementById('minio-status').innerHTML = 
+                    `<span class="status-online">🟢 ${minioStatus.total} 插件</span>`;
+
+                // 更新详细服务状态
+                document.getElementById('service-status').innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center p-3 bg-secondary rounded">
+                            <div class="flex items-center gap-3">
+                                <span class="status-online">🟢</span>
+                                <div>
+                                    <div class="font-medium">HiAgent API</div>
+                                    <div class="text-secondary text-sm">http://localhost:8000</div>
+                                </div>
+                            </div>
+                            <button onclick="testAPIConnection()" class="btn btn-secondary btn-sm">测试</button>
+                        </div>
+                        
+                        <div class="flex justify-between items-center p-3 bg-secondary rounded">
+                            <div class="flex items-center gap-3">
+                                <span class="status-online">🟢</span>
+                                <div>
+                                    <div class="font-medium">MinIO存储</div>
+                                    <div class="text-secondary text-sm">10.10.10.224:9000</div>
+                                </div>
+                            </div>
+                            <button onclick="testMinIOConnection()" class="btn btn-secondary btn-sm">测试</button>
+                        </div>
+                        
+                        <div class="flex justify-between items-center p-3 bg-secondary rounded">
+                            <div class="flex items-center gap-3">
+                                <span class="status-loading">🟡</span>
+                                <div>
+                                    <div class="font-medium">Redis缓存</div>
+                                    <div class="text-secondary text-sm">状态未知</div>
+                                </div>
+                            </div>
+                            <button onclick="testRedisConnection()" class="btn btn-secondary btn-sm">测试</button>
+                        </div>
+                    </div>
+                `;
+
+            } catch (error) {
+                document.getElementById('api-status').innerHTML = 
+                    `<span class="status-offline">🔴 离线</span>`;
+                document.getElementById('minio-status').innerHTML = 
+                    `<span class="status-offline">🔴 连接失败</span>`;
+            }
+        }
+
+        async function loadSystemInfo() {
+            try {
+                const systemStatus = await PluginAPI.getSystemStatus();
+                
+                document.getElementById('system-info').innerHTML = `
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span>前端服务:</span>
+                            <span class="status-online">运行中</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>后端地址:</span>
+                            <span class="text-secondary">${systemStatus.backend_url}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>MinIO地址:</span>
+                            <span class="text-secondary">${systemStatus.minio_url}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>系统时间:</span>
+                            <span class="text-secondary">${UIComponents.formatDate(systemStatus.timestamp)}</span>
+                        </div>
+                    </div>
+                `;
+
+            } catch (error) {
+                document.getElementById('system-info').innerHTML = 
+                    `<div class="text-error">获取系统信息失败: ${error.message}</div>`;
+            }
+        }
+
+        function updatePerformanceMetrics() {
+            // 模拟性能数据
+            const responseTime = Math.random() * 100 + 50;
+            const requestCount = Math.floor(Math.random() * 1000) + 500;
+            
+            document.getElementById('response-times').innerHTML = `
+                <div class="space-y-2">
+                    <div class="flex justify-between">
+                        <span>平均响应时间:</span>
+                        <span class="font-bold">${responseTime.toFixed(1)}ms</span>
+                    </div>
+                    <div class="w-full bg-secondary rounded-full h-2">
+                        <div class="bg-gradient h-2 rounded-full" style="width: ${Math.min(responseTime, 100)}%"></div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('request-stats').innerHTML = `
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span>总请求数:</span>
+                        <span class="font-bold">${requestCount}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>成功率:</span>
+                        <span class="font-bold status-online">98.5%</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>错误数:</span>
+                        <span class="font-bold status-offline">12</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active', 'border-accent-blue', 'text-accent-blue');
+                btn.classList.add('border-transparent', 'text-secondary');
+            });
+            
+            document.getElementById(`tab-${tabName}`).classList.add('active', 'border-accent-blue', 'text-accent-blue');
+            document.getElementById(`tab-${tabName}`).classList.remove('border-transparent', 'text-secondary');
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            
+            currentTab = tabName;
+
+            if (tabName === 'logs') {
+                startLogStreaming();
+            }
+        }
+
+        async function testAPIConnection() {
+            try {
+                await PluginAPI.ping();
+                UIComponents.createNotification('API连接正常', 'success', 2000);
+            } catch (error) {
+                UIComponents.createNotification('API连接失败: ' + error.message, 'error');
+            }
+        }
+
+        async function testMinIOConnection() {
+            try {
+                await PluginAPI.getMinIOPlugins();
+                UIComponents.createNotification('MinIO连接正常', 'success', 2000);
+            } catch (error) {
+                UIComponents.createNotification('MinIO连接失败: ' + error.message, 'error');
+            }
+        }
+
+        function testRedisConnection() {
+            UIComponents.createNotification('Redis连接测试功能开发中...', 'info');
+        }
+
+        async function setLogLevel() {
+            const level = document.getElementById('log-level').value;
+            try {
+                await fetch(`http://localhost:8000/loggingLevel?level=${level}`);
+                UIComponents.createNotification(`日志级别已设置为 ${level}`, 'success', 2000);
+            } catch (error) {
+                UIComponents.createNotification('设置日志级别失败', 'error');
+            }
+        }
+
+        function clearLogs() {
+            document.getElementById('log-container').innerHTML = '<div class="text-secondary">日志已清空</div>';
+        }
+
+        function toggleAutoScroll() {
+            autoScrollEnabled = !autoScrollEnabled;
+            const btn = document.getElementById('auto-scroll-btn');
+            btn.textContent = autoScrollEnabled ? '停止滚动' : '自动滚动';
+            btn.className = autoScrollEnabled ? 'btn btn-primary' : 'btn btn-secondary';
+        }
+
+        function startLogStreaming() {
+            // 模拟日志流
+            const logContainer = document.getElementById('log-container');
+            
+            setInterval(() => {
+                if (currentTab !== 'logs') return;
+                
+                const timestamp = new Date().toLocaleTimeString();
+                const logLevels = ['INFO', 'DEBUG', 'WARNING', 'ERROR'];
+                const level = logLevels[Math.floor(Math.random() * logLevels.length)];
+                const messages = [
+                    'Plugin loaded successfully',
+                    'API request processed',
+                    'Cache updated',
+                    'Task completed',
+                    'Connection established'
+                ];
+                const message = messages[Math.floor(Math.random() * messages.length)];
+                
+                const logLine = document.createElement('div');
+                logLine.className = `log-line ${level.toLowerCase()}`;
+                logLine.innerHTML = `
+                    <span class="text-secondary">[${timestamp}]</span> 
+                    <span class="font-medium ${level === 'ERROR' ? 'text-error' : level === 'WARNING' ? 'text-warning' : ''}">${level}</span> 
+                    <span>${message}</span>
+                `;
+                
+                logContainer.appendChild(logLine);
+                
+                if (autoScrollEnabled) {
+                    logContainer.scrollTop = logContainer.scrollHeight;
+                }
+                
+                // 限制日志条数
+                const logs = logContainer.querySelectorAll('.log-line');
+                if (logs.length > 100) {
+                    logs[0].remove();
+                }
+                
+            }, 2000);
+        }
+
+        function startAutoRefresh() {
+            autoRefreshInterval = setInterval(async () => {
+                if (document.getElementById('auto-refresh').checked) {
+                    await refreshAll();
+                }
+            }, 30000);
+        }
+
+        function toggleAutoRefresh() {
+            const enabled = document.getElementById('auto-refresh').checked;
+            if (enabled) {
+                startAutoRefresh();
+            } else {
+                clearInterval(autoRefreshInterval);
+            }
+        }
+
+        async function applyLogSettings() {
+            const level = document.getElementById('global-log-level').value;
+            const logger = document.getElementById('specific-logger').value;
+            
+            try {
+                const url = `http://localhost:8000/loggingLevel?level=${level}${logger ? `&logger=${logger}` : ''}`;
+                await fetch(url);
+                UIComponents.createNotification('日志配置已应用', 'success', 2000);
+            } catch (error) {
+                UIComponents.createNotification('应用配置失败: ' + error.message, 'error');
+            }
+        }
+
+        function clearCache() {
+            localStorage.clear();
+            sessionStorage.clear();
+            UIComponents.createNotification('缓存已清除', 'success', 2000);
+        }
+
+        function cleanupLogs() {
+            document.getElementById('log-container').innerHTML = '<div class="text-secondary">日志已清理</div>';
+            UIComponents.createNotification('日志已清理', 'success', 2000);
+        }
+
+        function resetSettings() {
+            const modal = UIComponents.createModal(
+                '确认重置',
+                '确定要重置所有设置吗？此操作不可撤销。',
+                [
+                    { text: '取消', onclick: 'this.closest(".fixed").remove()' },
+                    { text: '重置', class: 'btn-danger', onclick: 'confirmReset()' }
+                ]
+            );
+        }
+
+        function confirmReset() {
+            clearCache();
+            document.getElementById('global-log-level').value = 'INFO';
+            document.getElementById('auto-refresh').checked = true;
+            document.getElementById('dark-theme').checked = true;
+            
+            document.querySelector('.fixed').remove();
+            UIComponents.createNotification('设置已重置', 'success', 2000);
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

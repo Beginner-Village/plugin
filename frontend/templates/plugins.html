@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>插件管理 - HiAgent</title>
+    <link rel="stylesheet" href="/static/css/tailwind.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="bg-secondary border-b border-accent px-4 py-3">
+        <div class="container flex justify-between items-center">
+            <div class="flex items-center gap-6">
+                <a href="/" class="text-xl font-bold bg-gradient bg-clip-text text-transparent">🤖 HiAgent</a>
+                <div class="flex gap-4">
+                    <a href="/" class="text-secondary hover:text-primary">仪表板</a>
+                    <a href="/plugins" class="text-primary">插件管理</a>
+                    <a href="/install" class="text-secondary hover:text-primary">安装插件</a>
+                    <a href="/monitor" class="text-secondary hover:text-primary">系统监控</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div id="plugin-count" class="text-sm text-secondary">加载中...</div>
+                <button onclick="refreshPlugins()" class="btn btn-secondary">刷新</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="container py-6">
+        <!-- 页面标题和操作 -->
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold">插件管理</h1>
+            <div class="flex gap-3">
+                <button onclick="selectAllPlugins()" class="btn btn-secondary">全选</button>
+                <button onclick="batchInstallSelected()" class="btn btn-primary">批量安装</button>
+                <a href="/install" class="btn bg-gradient">安装新插件</a>
+            </div>
+        </div>
+
+        <!-- 搜索和筛选 -->
+        <div class="card mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm mb-2">搜索插件</label>
+                    <input type="text" id="search-input" placeholder="输入插件名称..." 
+                           class="input" onkeyup="filterPlugins()">
+                </div>
+                <div>
+                    <label class="block text-sm mb-2">分类筛选</label>
+                    <select id="category-filter" class="input" onchange="filterPlugins()">
+                        <option value="">全部分类</option>
+                        <option value="search">搜索工具</option>
+                        <option value="communication">通讯工具</option>
+                        <option value="productivity">效率工具</option>
+                        <option value="data">数据处理</option>
+                        <option value="ai">AI工具</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm mb-2">状态筛选</label>
+                    <select id="status-filter" class="input" onchange="filterPlugins()">
+                        <option value="">全部状态</option>
+                        <option value="installed">已安装</option>
+                        <option value="available">未安装</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab切换 -->
+        <div class="border-b border-accent mb-6">
+            <nav class="flex gap-6">
+                <button onclick="switchTab('available')" id="tab-available" 
+                        class="tab-button active px-4 py-2 border-b-2 border-accent-blue text-accent-blue">
+                    可用插件
+                </button>
+                <button onclick="switchTab('installed')" id="tab-installed"
+                        class="tab-button px-4 py-2 border-b-2 border-transparent text-secondary hover:text-primary">
+                    已安装
+                </button>
+            </nav>
+        </div>
+
+        <!-- 插件列表 -->
+        <div id="tab-content">
+            <!-- 可用插件 -->
+            <div id="content-available" class="tab-content">
+                <div class="mb-4 text-sm text-secondary">
+                    <span>显示 </span>
+                    <span id="available-count">0</span>
+                    <span> 个可用插件</span>
+                </div>
+                <div id="available-plugins" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="col-span-full flex justify-center py-8">
+                        <div class="animate-pulse">🔄 加载可用插件...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 已安装插件 -->
+            <div id="content-installed" class="tab-content hidden">
+                <div class="mb-4 text-sm text-secondary">
+                    <span>显示 </span>
+                    <span id="installed-count">0</span>
+                    <span> 个已安装插件</span>
+                </div>
+                <div id="installed-plugins" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="col-span-full flex justify-center py-8">
+                        <div class="animate-pulse">🔄 加载已安装插件...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/utils.js"></script>
+    <script src="/static/js/components.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script>
+        let allPlugins = [];
+        let installedPlugins = [];
+        let filteredPlugins = [];
+        let selectedPlugins = new Set();
+        let currentTab = 'available';
+
+        async function init() {
+            await loadAllPlugins();
+            filterPlugins();
+        }
+
+        async function loadAllPlugins() {
+            try {
+                const [minioResp, installedResp] = await Promise.all([
+                    PluginAPI.getMinIOPlugins(),
+                    PluginAPI.getInstalledPlugins()
+                ]);
+
+                allPlugins = minioResp.plugins.map(plugin => {
+                    const parsed = Utils.parsePluginName(plugin.object_name);
+                    return {
+                        ...plugin,
+                        ...parsed,
+                        status: 'available',
+                        category: this.guessCategory(parsed.displayName)
+                    };
+                });
+
+                installedPlugins = installedResp.installed_plugins || [];
+                
+                // 更新插件计数
+                document.getElementById('plugin-count').textContent = `${installedPlugins.length}/${allPlugins.length} 插件`;
+                
+            } catch (error) {
+                UIComponents.createNotification('加载插件列表失败: ' + error.message, 'error');
+            }
+        }
+
+        function guessCategory(name) {
+            const categoryKeywords = {
+                'search': ['search', 'bing', 'duckduck', 'google'],
+                'communication': ['feishu', 'dingtalk', 'wecom', 'message'],
+                'productivity': ['time', 'qrcode', 'json', 'xml'],
+                'data': ['json', 'xml', 'regex', 'maths'],
+                'ai': ['openai', 'llm', 'gpt'],
+                'finance': ['yahoo', 'finance'],
+                'weather': ['weather', 'moji'],
+                'map': ['amap', 'map']
+            };
+
+            const lowerName = name.toLowerCase();
+            for (const [category, keywords] of Object.entries(categoryKeywords)) {
+                if (keywords.some(keyword => lowerName.includes(keyword))) {
+                    return category;
+                }
+            }
+            return 'other';
+        }
+
+        function filterPlugins() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const categoryFilter = document.getElementById('category-filter').value;
+            const statusFilter = document.getElementById('status-filter').value;
+
+            filteredPlugins = allPlugins.filter(plugin => {
+                const matchesSearch = !searchTerm || 
+                    plugin.displayName.toLowerCase().includes(searchTerm) ||
+                    plugin.name.toLowerCase().includes(searchTerm);
+                
+                const matchesCategory = !categoryFilter || plugin.category === categoryFilter;
+                
+                const matchesStatus = !statusFilter || plugin.status === statusFilter;
+
+                return matchesSearch && matchesCategory && matchesStatus;
+            });
+
+            renderPlugins();
+        }
+
+        function renderPlugins() {
+            const container = document.getElementById(`${currentTab}-plugins`);
+            const countElement = document.getElementById(`${currentTab}-count`);
+            
+            const plugins = currentTab === 'available' ? filteredPlugins : installedPlugins;
+            
+            countElement.textContent = plugins.length;
+
+            if (plugins.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full flex flex-col items-center justify-center py-12">
+                        <div class="text-6xl mb-4">📦</div>
+                        <h3 class="text-lg font-bold mb-2">暂无插件</h3>
+                        <p class="text-secondary">
+                            ${currentTab === 'available' ? '未找到可用插件' : '还没有安装任何插件'}
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = plugins.map(plugin => `
+                <div class="card">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <input type="checkbox" class="plugin-checkbox" data-filename="${plugin.object_name || plugin.filename}" 
+                                   onchange="togglePluginSelection(this)">
+                            <div class="w-12 h-12 bg-gradient rounded-lg flex items-center justify-center">
+                                ${Utils.getPluginIcon(plugin.category)}
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold">${plugin.displayName}</h3>
+                                <p class="text-secondary text-sm">v${plugin.version}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="px-2 py-1 rounded text-xs ${plugin.status === 'installed' ? 'bg-green-600' : 'bg-blue-600'}">
+                                ${plugin.status === 'installed' ? '已安装' : '可安装'}
+                            </div>
+                            ${plugin.size ? `<div class="text-xs text-secondary mt-1">${UIComponents.formatFileSize(plugin.size)}</div>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-xs px-2 py-1 bg-secondary rounded">${Utils.formatPluginCategory(plugin.category)}</span>
+                            <span class="text-xs text-secondary">${plugin.last_modified ? UIComponents.formatDate(plugin.last_modified) : ''}</span>
+                        </div>
+                        <p class="text-secondary text-sm">
+                            ${plugin.description || '暂无描述'}
+                        </p>
+                    </div>
+
+                    <div class="flex gap-2">
+                        ${plugin.status === 'installed' ? 
+                            `<button onclick="deletePlugin('${plugin.name}', '${plugin.version}')" class="btn btn-danger flex-1">卸载</button>` :
+                            `<button onclick="installPlugin('${plugin.object_name || plugin.filename}')" class="btn btn-primary flex-1">安装</button>`
+                        }
+                        <button onclick="viewPluginDetail('${plugin.name}', '${plugin.version}')" class="btn btn-secondary">详情</button>
+                        ${plugin.download_url ? `<button onclick="Utils.copyToClipboard('${plugin.download_url}')" class="btn btn-secondary">复制链接</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active', 'border-accent-blue', 'text-accent-blue');
+                btn.classList.add('border-transparent', 'text-secondary');
+            });
+            
+            document.getElementById(`tab-${tabName}`).classList.add('active', 'border-accent-blue', 'text-accent-blue');
+            document.getElementById(`tab-${tabName}`).classList.remove('border-transparent', 'text-secondary');
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            
+            currentTab = tabName;
+            renderPlugins();
+        }
+
+        function togglePluginSelection(checkbox) {
+            const filename = checkbox.dataset.filename;
+            if (checkbox.checked) {
+                selectedPlugins.add(filename);
+            } else {
+                selectedPlugins.delete(filename);
+            }
+        }
+
+        function selectAllPlugins() {
+            const checkboxes = document.querySelectorAll('.plugin-checkbox');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            
+            checkboxes.forEach(cb => {
+                cb.checked = !allChecked;
+                togglePluginSelection(cb);
+            });
+        }
+
+        async function batchInstallSelected() {
+            if (selectedPlugins.size === 0) {
+                UIComponents.createNotification('请先选择要安装的插件', 'warning');
+                return;
+            }
+
+            try {
+                UIComponents.createNotification(`开始批量安装 ${selectedPlugins.size} 个插件...`, 'info');
+                const result = await PluginAPI.batchInstallPlugins([...selectedPlugins]);
+                
+                UIComponents.createNotification(
+                    `批量安装已启动，成功启动 ${result.results.filter(r => r.status === 'started').length} 个任务`,
+                    'success'
+                );
+                
+                // 跳转到安装页面查看进度
+                window.location.href = '/install';
+                
+            } catch (error) {
+                UIComponents.createNotification('批量安装失败: ' + error.message, 'error');
+            }
+        }
+
+        async function installPlugin(filename) {
+            try {
+                UIComponents.createNotification('开始安装插件...', 'info');
+                const result = await PluginAPI.installPlugin(filename);
+                UIComponents.createNotification('插件安装已启动', 'success');
+                
+                setTimeout(refreshPlugins, 2000);
+                
+            } catch (error) {
+                UIComponents.createNotification('安装失败: ' + error.message, 'error');
+            }
+        }
+
+        async function deletePlugin(pkg, version) {
+            const modal = UIComponents.createModal(
+                '确认删除',
+                `确定要删除插件 ${pkg} v${version} 吗？此操作不可撤销。`,
+                [
+                    { text: '取消', onclick: 'this.closest(".fixed").remove()' },
+                    { text: '删除', class: 'btn-danger', onclick: `confirmDelete('${pkg}', '${version}')` }
+                ]
+            );
+        }
+
+        async function confirmDelete(pkg, version) {
+            try {
+                await PluginAPI.deletePlugin(pkg, version);
+                UIComponents.createNotification('插件删除成功', 'success');
+                
+                // 关闭模态框
+                document.querySelector('.fixed').remove();
+                
+                // 刷新列表
+                setTimeout(refreshPlugins, 1000);
+                
+            } catch (error) {
+                UIComponents.createNotification('删除失败: ' + error.message, 'error');
+            }
+        }
+
+        async function viewPluginDetail(name, version) {
+            try {
+                const metadata = await PluginAPI.getPluginMetadata(name, version);
+                showPluginDetailModal(metadata);
+            } catch (error) {
+                UIComponents.createNotification('获取插件详情失败: ' + error.message, 'error');
+            }
+        }
+
+        function showPluginDetailModal(metadata) {
+            const data = metadata.data || {};
+            const tools = Object.values(data.tools || {});
+            
+            const content = `
+                <div class="space-y-4 max-h-96 overflow-y-auto">
+                    <div>
+                        <h4 class="font-bold mb-2">基本信息</h4>
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div>名称: ${data.name || '未知'}</div>
+                            <div>版本: ${data.package_info?.version || '未知'}</div>
+                            <div>分类: ${Utils.formatPluginCategory(data.category || '其他')}</div>
+                            <div>工具数: ${tools.length}</div>
+                        </div>
+                    </div>
+                    
+                    ${data.description ? `
+                        <div>
+                            <h4 class="font-bold mb-2">描述</h4>
+                            <p class="text-secondary text-sm">${data.description}</p>
+                        </div>
+                    ` : ''}
+                    
+                    ${tools.length > 0 ? `
+                        <div>
+                            <h4 class="font-bold mb-2">可用工具</h4>
+                            <div class="space-y-2 max-h-32 overflow-y-auto">
+                                ${tools.map(tool => `
+                                    <div class="p-2 bg-secondary rounded text-sm">
+                                        <div class="font-medium">${tool.name}</div>
+                                        <div class="text-secondary">${tool.description}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            UIComponents.createModal(`插件详情 - ${data.name}`, content, [
+                { text: '关闭', onclick: 'this.closest(".fixed").remove()' }
+            ]);
+        }
+
+        async function refreshPlugins() {
+            document.getElementById('available-plugins').innerHTML = '<div class="col-span-full flex justify-center py-8"><div class="animate-pulse">🔄 刷新中...</div></div>';
+            await loadAllPlugins();
+            filterPlugins();
+            UIComponents.createNotification('插件列表已刷新', 'success', 2000);
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

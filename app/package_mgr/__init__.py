@@ -57,22 +57,34 @@ def install_pkg(uri: str, filename: str, force=False) -> PackageMetaBrief:
     )
 
 def install_offline(wheel_path: str, dep_dir: str, target_path: str):
+    import sys
     cmd = [
-        "pip", "install", wheel_path, "-t", target_path,
+        sys.executable, "-m", "pip", "install", wheel_path, "-t", target_path,
         "--no-index",
         "--find-link", f"{dep_dir}/dependencies", "--no-build-isolation",
     ]
     logging.info(f'pip install offline: {" ".join(cmd)}')
 
-    ret = subprocess.run(cmd, stderr=subprocess.PIPE)
+    # 设置代理环境变量
+    cfg = load()
+    env = os.environ.copy()
+    if cfg.ssrf_proxy.http_proxy:
+        env['http_proxy'] = cfg.ssrf_proxy.http_proxy
+    if cfg.ssrf_proxy.https_proxy:
+        env['https_proxy'] = cfg.ssrf_proxy.https_proxy
+    if cfg.ssrf_proxy.no_proxy:
+        env['no_proxy'] = cfg.ssrf_proxy.no_proxy
+    
+    ret = subprocess.run(cmd, stderr=subprocess.PIPE, env=env)
     err_msg = ret.stderr.decode('utf-8')
     if ret.returncode != 0:
         # output = ret.stdout.decode('utf-8')
         logging.error(f"pip install offline {wheel_path} failed: {err_msg}")
 
 def install_online(wheel_path: str, target_path: str):
+    import sys
     cmd = [
-        'pip','install', wheel_path, '-t', target_path, '-U',
+        sys.executable, '-m', 'pip','install', wheel_path, '-t', target_path, '-U',
     ]
     cfg = load()
     if cfg.package.index_url:
@@ -81,7 +93,16 @@ def install_online(wheel_path: str, target_path: str):
         cmd += ["--extra-index-url", cfg.package.extra_index_url]
     if cfg.package.trusted_host:
         cmd += ["--trusted-host", cfg.package.trusted_host]
-    result = subprocess.run(cmd, stderr=subprocess.PIPE)
+    # 设置代理环境变量
+    env = os.environ.copy()
+    if cfg.ssrf_proxy.http_proxy:
+        env['http_proxy'] = cfg.ssrf_proxy.http_proxy
+    if cfg.ssrf_proxy.https_proxy:
+        env['https_proxy'] = cfg.ssrf_proxy.https_proxy
+    if cfg.ssrf_proxy.no_proxy:
+        env['no_proxy'] = cfg.ssrf_proxy.no_proxy
+    
+    result = subprocess.run(cmd, stderr=subprocess.PIPE, env=env)
     err_msg = result.stderr.decode('utf-8')
     # output = result.stdout.decode('utf-8')
     logging.info(f'pip install online: {" ".join(cmd)}')

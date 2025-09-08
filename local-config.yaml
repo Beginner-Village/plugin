@@ -2,11 +2,14 @@ version: 0.1.0
 max_subprocess: 10
 log_level: INFO
 
-# Redis配置 - 使用Docker容器
+# Redis配置 - 本地开发
 redis:
   cluster_type: "single"
-  host: "localhost:6379"  # 修复格式问题
+  host: "localhost"
   port: 6379
+  password: ""
+  db: 0
+  ssl: false
 
 # 存储配置
 storage:
@@ -15,7 +18,7 @@ storage:
     base_dir: /tmp/hiagent_storage
 
 # 插件扩展路径
-extensions_path: "/Users/luzhipeng/Downloads/download/app/extensions"
+extensions_path: "/tmp/hiagent_storage/extensions"
 
 # 本地下载包文件路径  
 local_storage_path: "/tmp/hiagent_storage"
